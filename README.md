@@ -11,18 +11,20 @@ Play it at **https://verdeyengames.com/lemonlime/**, or open `index.html` in a b
 - On your turn, **draw a card or play a card**. Not both!
 - Everybody starts in the center with 3 cards and a Lemon Lime Shortage card.
 
-## The cards (100 in the deck)
+## The cards (80 in the deck)
 
 | Card | How many | What it does |
 |---|---|---|
-| Move 1 to 5 | 38 | Move exactly that many squares. No turning back in the middle of a move. |
-| 🍋 Lemon | 22 | Get 1 lemon, and lemons become important. |
-| Lime | 22 | Get 1 lime, and limes become important. |
-| 🥤 Lemonade | 5 | The next player goes to the next lemonade stand and loses all their lemons. |
-| 🥤 Limeade | 5 | The next player goes to the next limeade stand and loses all their limes. |
-| 🦝 Lemon Thief | 4 | Steal 2 lemons from each other player. |
-| 🦝 Lime Thief | 4 | Steal 2 limes from each other player. |
+| Move 1 to 5 | 30 | Move exactly that many squares. No turning back in the middle of a move. |
+| 🍋 Lemon | 18 | Get 1 lemon, and lemons become important. |
+| Lime | 18 | Get 1 lime, and limes become important. |
+| 🥤 Lemonade | 4 | The next player goes to the next lemonade stand and loses all their lemons. |
+| 🥤 Limeade | 4 | The next player goes to the next limeade stand and loses all their limes. |
+| 🦝 Lemon Thief | 3 | Steal 2 lemons from each other player. |
+| 🦝 Lime Thief | 3 | Steal 2 limes from each other player. |
 | 🚫 Lemon Lime Shortage | 1 each (extra) | When everybody has played theirs, the game ends! |
+
+You can play **all your lemon cards** or **all your lime cards** in one turn if you want!
 
 ## The board
 

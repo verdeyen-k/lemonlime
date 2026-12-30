@@ -11,10 +11,10 @@ test('board has the right squares', () => {
   assert.equal(Object.keys(R.NEXT).length, 29);
 });
 
-test('100 cards, 3 each plus a shortage', () => {
-  assert.equal(Object.values(R.COUNTS).reduce((a, b) => a + b), 100);
+test('80 cards, 3 each plus a shortage', () => {
+  assert.equal(Object.values(R.COUNTS).reduce((a, b) => a + b), 80);
   const g = game(4);
-  assert.equal(g.deck.length, 88);
+  assert.equal(g.deck.length, 68);
   g.players.forEach(p => { assert.equal(p.hand.length, 4); assert.ok(p.hand.includes('shortage')); });
   assert.equal(g.important, 'lemons');
 });
@@ -36,6 +36,16 @@ test('fruit cards give fruit and swap what is important', () => {
   g.players[0].hand = ['lime'];
   R.apply(g, { t: 'play', card: 'lime' });
   assert.equal(g.players[0].limes, 1); assert.equal(g.important, 'limes');
+});
+
+test('you can play all your lemon or lime cards at once', () => {
+  const g = game();
+  g.players[0].hand = ['lime', 'lemon', 'lime', 'm1', 'lime'];
+  assert.ok(R.legal(g).some(a => a.card === 'lime' && a.all));
+  assert.ok(!R.legal(g).some(a => a.card === 'lemon' && a.all));
+  R.apply(g, { t: 'play', card: 'lime', all: true });
+  assert.equal(g.players[0].limes, 3); assert.deepEqual(g.players[0].hand, ['lemon', 'm1']);
+  assert.equal(g.important, 'limes'); assert.equal(g.turn, 1);
 });
 
 test('stopping on a stand squeezes only that fruit, passing is safe', () => {

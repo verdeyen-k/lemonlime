@@ -35,6 +35,7 @@ The numbers of stands and plain squares are Claude's call. Everyone starts on C.
 ## A turn
 
 **Draw 1 card or play 1 card.** Never both. There is no hand limit.
+Playing lemon cards or lime cards: you can play 1, or all of that kind you have, in one turn.
 
 ### Moving (Claude's call)
 
@@ -45,21 +46,21 @@ The numbers of stands and plain squares are Claude's call. Everyone starts on C.
 - Move 2 is a fresh move, so you can go any direction. The square you stop on works too.
   Each Move 2 square works only once per turn.
 
-## The deck: 100 cards
+## The deck: 80 cards
 
 The split is Claude's call. The deck is never refilled.
 
 | Card | Count | What it does |
 |---|---|---|
-| Movement | 38 | Move 1, 2, 3 (8 of each), 4 or 5 (7 of each) |
-| Lemon | 22 | Get 1 lemon. Lemons become important |
-| Lime | 22 | Get 1 lime. Limes become important |
-| Lemonade | 5 | Next player goes straight to the next lemonade stand and loses all their lemons |
-| Limeade | 5 | Next player goes straight to the next limeade stand and loses all their limes |
-| Lemon Thief | 4 | Steal 2 lemons from each other player (or 1 if that's all they have) |
-| Lime Thief | 4 | Steal 2 limes from each other player (or 1 if that's all they have) |
+| Movement | 30 | Move 1, 2, 3, 4 or 5 (6 of each) |
+| Lemon | 18 | Get 1 lemon. Lemons become important |
+| Lime | 18 | Get 1 lime. Limes become important |
+| Lemonade | 4 | Next player goes straight to the next lemonade stand and loses all their lemons |
+| Limeade | 4 | Next player goes straight to the next limeade stand and loses all their limes |
+| Lemon Thief | 3 | Steal 2 lemons from each other player (or 1 if that's all they have) |
+| Lime Thief | 3 | Steal 2 limes from each other player (or 1 if that's all they have) |
 
-Everyone also starts with 1 **Lemon Lime Shortage** card (not part of the 100) and 3 cards from the deck. (Claude's call: 3)
+Everyone also starts with 1 **Lemon Lime Shortage** card (not part of the 80) and 3 cards from the deck. (Claude's call: 3)
 
 Details (Claude's call):
 - Special cards don't change which fruit is important.

@@ -162,7 +162,11 @@
     } else {
       light([]);
       $('msg').textContent = sel ? CARDS[sel][3] : g.deck.length ? name(g.turn) + ', draw a card or play a card!' : 'The deck is empty! ' + name(g.turn) + ', play a card.';
-      if (sel) { const card = sel; $('acts').append(btn('Play ' + CARDS[card][1] + '!', () => act({ t: 'play', card }), 'big')); }
+      if (sel) { const card = sel; 
+        const n = me.hand.filter(c => c === card).length, many = n > 1 && (card === 'lemon' || card === 'lime');
+        $('acts').append(btn('Play ' + (many ? '1 ' : '') + CARDS[card][1] + '!', () => act({ t: 'play', card }), 'big'));
+        if (many) $('acts').append(btn(`Play all ${n}!`, () => act({ t: 'play', card, all: true }), 'big'));
+      }
     }
     const d = btn(`Draw a card (${g.deck.length} left)`, () => act({ t: 'draw' }), sel ? '' : 'big');
     d.disabled = !g.deck.length; $('acts').append(d);
@@ -173,7 +177,7 @@
     switch (e.type) {
       case 'draw': return `${me} drew ${e.got.length === 1 ? 'a card' : e.got.length + ' cards'}.`;
       case 'play': return e.card[0] === 'm' ? `${me} moved ${e.card[1]}.` : null;
-      case 'fruit': return `${me} got a ${e.fruit.slice(0, -1)}.` + (e.swapped ? ` ${e.fruit.toUpperCase()} are important now!` : '');
+      case 'fruit': return `${me} got ${n(e.n, e.fruit)}${e.n > 1 ? '!' : '.'}` + (e.swapped ? ` ${e.fruit.toUpperCase()} are important now!` : '');
       case 'squeeze': return `${me} hit a ${e.fruit === 'lemons' ? 'lemonade' : 'limeade'} stand` + (e.lost ? ` and lost ${n(e.lost, e.fruit)}!` : ', but had nothing to lose.');
       case 'move2': return `${me} gets to move 2 more.`;
       case 'sent': return `${me} played ${CARDS[e.kind][1]} on ${name(e.target)}!`;

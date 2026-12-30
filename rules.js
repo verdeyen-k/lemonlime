@@ -47,7 +47,7 @@
   }
 
   // ---------- The cards ----------
-  const COUNTS = { m1: 8, m2: 8, m3: 8, m4: 7, m5: 7, lemon: 22, lime: 22, lemonade: 5, limeade: 5, lemonthief: 4, limethief: 4 };
+  const COUNTS = { m1: 6, m2: 6, m3: 6, m4: 6, m5: 6, lemon: 18, lime: 18, lemonade: 4, limeade: 4, lemonthief: 3, limethief: 3 };
   const START_CARDS = 3;
 
   function shuffle(a, rng) {
@@ -75,7 +75,8 @@
   }
 
   // ---------- Turns ----------
-  // Moves look like { t:'draw' }, { t:'play', card, to? } or { t:'step', to } (the extra 2 from a Move 2 square).
+  // Lemon and lime cards can have all:true, which plays every one of them you have.
+  // Moves look like { t:'draw' }, { t:'play', card, to?, all? } or { t:'step', to } (the extra 2 from a Move 2 square).
   function legal(g) {
     if (g.over) return [];
     const p = g.players[g.turn], list = [];
@@ -83,7 +84,10 @@
     if (g.deck.length) list.push({ t: 'draw' });
     new Set(p.hand).forEach(card => {
       if (card[0] === 'm') Object.keys(reach(p.pos, +card[1])).forEach(to => list.push({ t: 'play', card, to }));
-      else list.push({ t: 'play', card });
+      else {
+        list.push({ t: 'play', card });
+        if ((card === 'lemon' || card === 'lime') && p.hand.filter(c => c === card).length > 1) list.push({ t: 'play', card, all: true });
+      }
     });
     return list;
   }
@@ -130,8 +134,10 @@
       if (c[0] === 'm') go(+c[1], a.to);
       else if (c === 'lemon' || c === 'lime') {
         const fruit = c + 's', swapped = g.important !== fruit;
-        p[fruit]++; g.important = fruit;
-        say('fruit', { fruit, swapped });
+        let n = 1;
+        if (a.all) { n += p.hand.filter(x => x === c).length; p.hand = p.hand.filter(x => x !== c); }
+        p[fruit] += n; g.important = fruit;
+        say('fruit', { fruit, swapped, n });
       } else if (c === 'lemonade' || c === 'limeade') {
         const who = (me + 1) % g.players.length, q = g.players[who];
         q.pos = nextStand(q.pos, c);
