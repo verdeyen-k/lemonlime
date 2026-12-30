@@ -35,6 +35,18 @@
   #setup summary { cursor:pointer; font-size:19px; }
   #setup li { margin:4px 0; }
 
+  .online { border-top:3px dashed #2d3a12; padding-top:12px; display:flex; flex-direction:column; gap:8px; font-size:18px; }
+  input { font:600 20px 'Fredoka', sans-serif; width:92px; padding:6px 8px; text-align:center; text-transform:uppercase; border:3px solid #2d3a12; border-radius:12px; background:#fff; color:#2d3a12; }
+  #neterror { min-height:22px; font-size:16px; }
+  #lobby { max-width:460px; margin:16px auto 0; display:flex; flex-direction:column; align-items:center; gap:12px; font-size:18px; }
+  #code { font-size:60px; line-height:1; font-weight:700; letter-spacing:8px; -webkit-user-select:text; user-select:text; }
+  #here { display:flex; flex-direction:column; gap:8px; }
+  #chat { padding:8px 10px; border-width:3px; }
+  #talk { min-height:26px; font-size:16px; font-weight:600; }
+  #talk .dot { display:inline-block; width:14px; height:14px; border-width:2px; vertical-align:-1px; margin-right:6px; }
+  #sayings { display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; }
+  #sayings button { font-size:14px; padding:4px 8px; border-width:2px; border-radius:10px; }
+
   #game { display:grid; grid-template-columns:minmax(0,1fr) 290px; gap:12px; align-items:start; }
   #important { grid-column:1/-1; text-align:center; font-size:clamp(22px,5vw,34px); font-weight:700; }
   #important.bump { animation:bump .5s; }
@@ -82,6 +94,7 @@
     #side .score .dot { width:18px; height:18px; }
     #important { font-size:21px; }
     #log { flex:1 1 100%; min-height:84px; }
+    #chat { flex:1 1 100%; }
     #handbox { order:1; padding:12px 8px; }
     #side { order:2; }
     #board { max-height:52vh; }
@@ -99,6 +112,14 @@
     <div class="row"><b>Players:</b> <span class="row" id="count"></span></div>
     <div id="who" style="display:flex;flex-direction:column;gap:8px"></div>
     <div class="row mid"><button class="big" id="start">Play!</button></div>
+    <div class="online">
+      <b>Play online</b>
+      <div class="row">
+        <button id="make">Make a room</button>
+        <form id="joinform" class="row"><input id="joincode" maxlength="4" placeholder="CODE" aria-label="Room code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button>Join</button></form>
+      </div>
+      <div id="neterror" role="status"></div>
+    </div>
     <details>
       <summary><b>How to play</b></summary>
       <ul>
@@ -115,10 +136,20 @@
     </details>
   </div>
 
+  <div id="lobby" class="panel" hidden>
+    <div>Room code:</div>
+    <div id="code"></div>
+    <div id="here"></div>
+    <button id="addbot">Add a computer</button>
+    <div id="lobbymsg" role="status"></div>
+    <div class="row mid"><button id="go" class="big">GO!</button><button id="lobbyleave">Leave</button></div>
+  </div>
+
   <div id="game" hidden>
     <div id="important"></div>
     <svg id="board" viewBox="-246 -246 492 492" role="group" aria-label="Game board"></svg>
     <div id="side"><div id="scores" style="display:contents"></div><div id="log" class="panel" aria-live="polite"></div>
+      <div id="chat" class="panel" hidden><div id="talk" aria-live="polite"></div><div id="sayings"></div></div>
       <button id="quit">Back to menu</button></div>
     <div id="handbox" class="panel">
       <div id="msg"></div>
@@ -128,8 +159,11 @@
   </div>
 </div>
 <div id="over" class="over" hidden><div class="panel" id="overbox"></div></div>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="rules.js"></script>
 <script src="ai.js"></script>
+<script src="online.js"></script>
 <script src="ui.js"></script>
 </body>
 </html>

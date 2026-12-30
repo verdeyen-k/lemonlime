@@ -12,7 +12,8 @@ the next player's fruit, and choosing when the game ends.
 
 - 2-4 players on one device, with computer players: Very Easy, Easy, Medium, Hard, Insane. (Claude's call)
 - Works on phones and computers.
-- Not in the first version: online play. Keep the rules separate from the screen so it can be added.
+- Online play for 2-4 with room codes (added after the first version). Players are colours, and chat is ready-made messages only.
+  The designer wants typed chat with a bad word blocker; that needs a parent's OK first.
 - It would be a failure if: a game could go on forever, or players could see each other's cards.
 
 ## The board: 29 squares

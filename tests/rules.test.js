@@ -132,3 +132,8 @@ test('computers do not peek', () => {
   const all = x => x.deck.concat(...x.players.map(p => p.hand)).sort();
   assert.deepEqual(all(w), all(g));
 });
+
+test('the same seed gives the same game, so online players match', () => {
+  assert.deepEqual(R.newGame(3, R.seeded(12345)), R.newGame(3, R.seeded(12345)));
+  assert.notDeepEqual(R.newGame(3, R.seeded(1)).deck, R.newGame(3, R.seeded(2)).deck);
+});

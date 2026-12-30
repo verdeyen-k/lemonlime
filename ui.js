@@ -19,10 +19,14 @@
   const ORDER = Object.keys(CARDS);
 
   let setup = [{ color: 0, cpu: -1 }, { color: 1, cpu: 2 }];   // cpu: -1 is a person, 0-4 is a computer level
+  const SAYINGS = ['Hi! 👋', 'Good luck! 🍀', 'Squeezed! 🥤', 'Nice one! 👍', 'Oh no! 😱', 'Haha! 😂', 'Sneaky! 😈', 'Hey, my fruit! 😤', 'Hurry up! ⏰', 'Good game! 🏆'];
+  let net = null;   // online: { st, me, game, count (moves shown so far), said, left }
+  let animating = false;
   let g = null, view = null, run = 0, busy = false, sel = null, fresh = [], log = [], showing = -1;
 
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const people = () => setup.filter(s => s.cpu < 0).length;
+  const passing = () => !net && people() > 1;   // sharing one device
   const name = i => COLORS[setup[i].color][0];
   const hex = i => COLORS[setup[i].color][1];
 
@@ -189,10 +193,15 @@
 
   // ---------- Playing ----------
   let got = [];   // cards drawn this turn
-  async function act(a) {
+  // Something was picked on this screen.
+  function act(a) {
     if (busy || !g) return;
+    if (net) sendMove(a); else perform(a);
+  }
+  // Do a move and show it.
+  async function perform(a) {
     const id = run, who = g.turn, person = setup[who].cpu < 0, events = Rules.apply(g, a);
-    busy = true; sel = null; fresh = []; $('msg').textContent = ''; light([]); $('acts').replaceChildren();
+    busy = animating = true; sel = null; fresh = []; $('msg').textContent = ''; light([]); $('acts').replaceChildren();
     for (const e of events) {
       const text = describe(e); if (text) log.push(text);
       if (e.type === 'move') for (const s of e.path) { drawPawns({ [who]: s }); await wait(230); if (id !== run) return; }
@@ -204,12 +213,12 @@
       if (id !== run) return;
     }
     view = snapshot();
-    if (g.over) { busy = false; finish(); return; }
+    if (g.over) { busy = animating = false; finish(); return; }
     if (!g.moving) {
-      if (got.length && person && people() > 1) { await showGot(got); if (id !== run) return; }
+      if (got.length && person && passing()) { await showGot(got); if (id !== run) return; }
       got = [];
     }
-    busy = false; next();
+    busy = animating = false; next();
   }
 
   function popup(...kids) { $('overbox').replaceChildren(...kids); $('over').hidden = false; $('overbox').querySelector('button').focus(); }
@@ -222,14 +231,15 @@
 
   async function next() {
     const id = run, who = g.turn, s = setup[who];
+    if (net) { nextOnline(); return; }
     drawInfo(who);
     if (s.cpu >= 0) {
-      if (people() > 1) showing = -1;
+      if (passing()) showing = -1;
       drawHand(); $('msg').textContent = name(who) + ' is thinking...';
       await wait(g.moving ? 250 : 650); if (id !== run) return;
-      act(AI.choose(g, s.cpu)); return;
+      perform(AI.choose(g, s.cpu)); return;
     }
-    if (people() > 1 && who !== showing) {
+    if (passing() && who !== showing) {
       showing = -1; drawHand(); $('msg').textContent = '';
       const d = el('span', 'dot'); d.style.background = hex(who);
       popup(d, el('h2', '', `Pass to ${name(who)}!`), el('div', '', 'No peeking at the cards!'),
@@ -242,24 +252,144 @@
   function finish() {
     light([]); drawInfo(-1); $('msg').textContent = 'Game over!';
     const list = Rules.ranking(g), top = list.filter(r => r.place === 1).map(r => name(r.i));
-    const again = el('div', 'row mid'); again.append(btn('Play again', start, 'big'), btn('Menu', menu));
+    const again = el('div', 'row mid');
+    if (!net) again.append(btn('Play again', start, 'big'));
+    else if (Online.isHost()) again.append(btn('Play again', () => Online.begin(net.st), 'big'));
+    else again.append(el('div', '', 'Waiting for the room maker to play again...'));
+    again.append(btn(net ? 'Leave' : 'Menu', menu));
     popup(el('h2', '', '🏆 ' + top.join(' and ') + (top.length > 1 ? ' win!' : ' wins!')),
       el('div', '', `${view.important === 'lemons' ? '🍋 Lemons' : '🍈 Limes'} were important at the end.`),
       ...list.map(r => scoreRow(r.i, view.players[r.i], r.place === 1)), again);
   }
 
-  function start() {
-    run++; busy = false; sel = null; fresh = []; got = []; log = ['Lemons are important first!'];
-    g = Rules.newGame(setup.length); view = snapshot();
-    showing = people() === 1 ? setup.findIndex(s => s.cpu < 0) : -1;
-    $('over').hidden = true; $('setup').hidden = true; $('game').hidden = false;
+  function screen(which) { ['setup', 'lobby', 'game'].forEach(s => { $(s).hidden = s !== which; }); $('over').hidden = true; }
+  function start() { begin(Rules.newGame(setup.length), people() === 1 ? setup.findIndex(s => s.cpu < 0) : -1); }
+  function begin(newGame, show) {
+    run++; busy = animating = false; sel = null; fresh = []; got = []; log = ['Lemons are important first!'];
+    g = newGame; view = snapshot(); showing = show;
+    screen('game'); $('chat').hidden = !net; $('quit').textContent = net ? 'Leave the room' : 'Back to menu';
     buildBoard(); drawPawns(); next();
   }
-  function menu() {
-    run++; g = null; $('over').hidden = true; $('game').hidden = true; $('setup').hidden = false;
+  function menu(error) {
+    run++; g = null; busy = animating = false;
+    if (net) { net = null; Online.leave(); setup = localSetup; }
+    screen('setup'); $('neterror').textContent = typeof error === 'string' ? error : '';
     document.body.classList.remove('limes'); drawSetup();
   }
 
-  $('start').onclick = start; $('quit').onclick = menu;
+  // ---------- Online ----------
+  let localSetup = setup;
+  const seatGone = i => { const s = net.st.seats[i]; return s.id && !(s.id in (net.st.players || {})); };
+
+  async function connect(how) {
+    const buttons = $('setup').querySelectorAll('button'); buttons.forEach(b => { b.disabled = true; });
+    $('neterror').textContent = 'Connecting...';
+    try { localSetup = setup; await how(); $('neterror').textContent = ''; } catch (e) { $('neterror').textContent = e.message; }
+    buttons.forEach(b => { b.disabled = false; });
+  }
+
+  // The room changed.
+  function onRoom(st) {
+    if (!st) { menu('The room closed.'); return; }
+    if (!net) { net = { said: st.said ? st.said.n : 0, left: {} }; $('talk').replaceChildren(); }
+    net.st = st;
+    hear(st);
+    if (st.phase !== 'play') { drawLobby(); return; }
+    if (net.game !== st.game) {
+      const me = st.seats.findIndex(s => s.id === Online.myId);
+      if (me < 0) { menu('The game started without you.'); return; }
+      Object.assign(net, { game: st.game, me, count: 0, left: {}, thinking: -1 });
+      setup = st.seats.map(s => ({ color: COLORS[s.color] ? s.color : 0, cpu: s.id ? -1 : s.cpu }));
+      begin(Rules.newGame(setup.length, Rules.seeded(st.seed)), me);
+      return;
+    }
+    if (g.over) return;
+    st.seats.forEach((s, i) => {
+      const gone = !!seatGone(i);
+      if (gone !== !!net.left[i]) { net.left[i] = gone; log.push(gone ? `${name(i)} left. A computer is playing for them.` : `${name(i)} is back!`); if (!animating) drawInfo(g.turn); }
+    });
+    if (!animating) { if (Online.list(st.moves).length > net.count) nextOnline(); else hostTurn(); }
+  }
+
+  function nextOnline() {
+    const moves = Online.list(net.st.moves), a = moves[net.count];
+    drawInfo(g.turn);
+    if (a) {
+      const ok = Rules.legal(g).find(b => b.t === a.t && b.card === a.card && b.to === a.to && !!b.all === !!a.all);
+      if (!ok) { menu('Something got mixed up in that game. Try a new room.'); return; }
+      net.count++; perform(ok); return;
+    }
+    busy = false; drawHand();
+    if (g.turn !== net.me) $('msg').textContent = `${name(g.turn)} is thinking...`;
+    hostTurn();
+  }
+
+  // The room maker's device plays for the computers, and for anybody who left.
+  function hostTurn() {
+    const id = run, n = net.count, robot = () => setup[g.turn].cpu >= 0 || seatGone(g.turn);
+    if (!Online.isHost() || !robot() || net.thinking === n) return;
+    net.thinking = n;
+    setTimeout(async () => {
+      if (id !== run || !net || net.count !== n) return;
+      net.thinking = -1;
+      if (!robot()) return;
+      const cpu = setup[g.turn].cpu, sent = await Online.send(n, AI.choose(g, cpu >= 0 ? cpu : 2));
+      if (!sent && id === run && net && net.count === n) setTimeout(() => { if (id === run && net && !animating) hostTurn(); }, 1500);
+    }, 700);
+  }
+
+  async function sendMove(a) {
+    if (g.turn !== net.me) return;
+    const id = run, n = net.count;
+    busy = true; light([]); $('acts').replaceChildren(); $('msg').textContent = '...';
+    const sent = await Online.send(n, a);
+    if (!sent && id === run && net && net.count === n && !animating) { busy = false; drawHand(); $('msg').textContent = "That didn't send. Try again!"; }
+  }
+
+  function drawLobby() {
+    const st = net.st, ids = Object.keys(st.players || {}), bots = Online.list(st.bots), host = Online.isHost(), total = ids.length + bots.length;
+    if ($('lobby').hidden) screen('lobby');
+    $('code').textContent = Online.code();
+    $('here').replaceChildren(...ids.map(id => {
+      const me = id === Online.myId, [label, color] = COLORS[st.players[id]] || COLORS[0], row = el('div', 'row'), dot = me ? btn('', Online.nextColor, 'dot') : el('span', 'dot');
+      dot.style.background = color;
+      if (me) { dot.title = 'Change colour'; dot.setAttribute('aria-label', label + ', change colour'); }
+      row.append(dot, el('b', '', label + (me ? ' (you! tap to change colour)' : ''))); return row;
+    }), ...bots.map((cpu, i) => {
+      const row = el('div', 'row'); row.append(el('span', '', '🤖'));
+      if (!host) { row.append(el('b', '', 'Computer: ' + AI.LEVELS[cpu])); return row; }
+      const pick = el('select'); pick.setAttribute('aria-label', 'Computer level');
+      AI.LEVELS.forEach((l, k) => { const o = el('option', '', 'Computer: ' + l); o.value = k; pick.append(o); });
+      pick.value = cpu; pick.onchange = () => { const b = bots.slice(); b[i] = +pick.value; Online.setBots(b); };
+      row.append(pick, btn('Remove', () => Online.setBots(bots.filter((_, k) => k !== i)))); return row;
+    }));
+    $('addbot').hidden = !host || total >= Online.MAX; $('addbot').onclick = () => Online.setBots(bots.concat(2));
+    $('go').hidden = !host || total < 2; $('go').onclick = () => Online.begin(net.st);
+    $('lobbymsg').textContent = !host ? 'Waiting for the room maker to press GO!' : total < 2 ? 'Tell your friends the code!' : 'Press GO when everybody is here!';
+  }
+
+  // Tap chat: only the number of a saying gets sent, so nobody can type anything.
+  function hear(st) {
+    const s = st.said;
+    if (!s || s.n === net.said) return;
+    net.said = s.n;
+    const seat = st.phase === 'play' && Online.list(st.seats).find(x => x.id === s.id), c = COLORS[seat ? seat.color : (st.players || {})[s.id]];
+    if (!c || !SAYINGS[s.m]) return;
+    const line = el('div'), dot = el('span', 'dot'); dot.style.background = c[1];
+    line.append(dot, el('span', '', `${c[0]}: ${SAYINGS[s.m]}`));
+    $('talk').append(line); while ($('talk').children.length > 4) $('talk').firstChild.remove();
+  }
+  let quiet = 0;
+  $('sayings').replaceChildren(...SAYINGS.map((t, i) => btn(t, () => { if (Date.now() > quiet) { quiet = Date.now() + 1000; Online.say(i); } })));
+  $('make').onclick = () => connect(() => Online.create(onRoom));
+  $('joinform').onsubmit = e => {
+    e.preventDefault();
+    const code = $('joincode').value.trim().toUpperCase();
+    if (!/^[A-Z2-9]{4}$/.test(code)) { $('neterror').textContent = 'Type the 4-letter room code first.'; return; }
+    connect(() => Online.join(code, onRoom));
+  };
+  $('lobbyleave').onclick = () => menu();
+
+  $('start').onclick = start; $('quit').onclick = () => menu();
   drawSetup();
 })();

@@ -7,6 +7,9 @@ Play it at **https://verdeyengames.com/lemonlime/**, or open `index.html` in a b
 ## How to play
 
 - 2 to 4 players on one device. Any of them can be computers: Very Easy, Easy, Medium, Hard or Insane.
+- Or play **online**: one person makes a room, and friends join with the 4-letter code. Computers can fill empty spots,
+  and a computer takes over if somebody leaves. If the room maker leaves, the room closes.
+- Online you're just your colour. Chat is ready-made messages you tap, so nobody can type anything.
 - **Lemons** are important first. The screen is yellow for lemons and green for limes.
 - On your turn, **draw a card or play a card**. Not both!
 - Everybody starts in the center with 3 cards and a Lemon Lime Shortage card.
@@ -42,4 +45,4 @@ other fruit decides. You keep taking turns after you play your Shortage. When th
 
 ## The files
 
-`rules.js` is the rules, `ai.js` is the computer players, `ui.js` is the screen, `lime.svg` is the lime picture. Run `npm test` to check the rules.
+`rules.js` is the rules, `ai.js` is the computer players, `ui.js` is the screen, `online.js` is the online rooms, `lime.svg` is the lime picture. Run `npm test` to check the rules.

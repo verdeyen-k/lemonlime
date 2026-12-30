@@ -55,6 +55,16 @@
     return a;
   }
 
+  // Random numbers that come out the same for everybody who starts with the same seed (for online games).
+  function seeded(s) {
+    return () => {
+      s = (s + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
   function newGame(count, rng) {
     rng = rng || Math.random;
     const deck = [];
@@ -175,6 +185,6 @@
     return list;
   }
 
-  const api = { KIND, NEXT, COUNTS, START_CARDS, reach, nextStand, shuffle, newGame, clone, legal, apply, ranking };
+  const api = { KIND, NEXT, COUNTS, START_CARDS, reach, nextStand, shuffle, seeded, newGame, clone, legal, apply, ranking };
   if (typeof module !== 'undefined') module.exports = api; else root.Rules = api;
 })(this);
