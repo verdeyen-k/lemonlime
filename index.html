@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lemon/Lime</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍋</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; color:#2d3a12; font-family:'Fredoka', ui-rounded, system-ui, sans-serif;
+    background:#ffe45c; transition:background .6s; -webkit-user-select:none; user-select:none; }
+  body.limes { background:#a5e05a; }
+  [hidden] { display:none !important; }
+  h1 { margin:0; font-size:clamp(34px,8vw,56px); font-weight:700; text-align:center; }
+  h1 .a { color:#fff06b; -webkit-text-stroke:7px #8a6a00; paint-order:stroke fill; }
+  h1 .b { color:#a8ef5c; -webkit-text-stroke:7px #2f6b12; paint-order:stroke fill; }
+  .wrap { max-width:1060px; margin:0 auto; padding:14px 12px 24px; }
+  .panel { background:#fffdf0; border:4px solid #2d3a12; border-radius:22px; padding:16px; }
+  button { font:600 18px 'Fredoka', sans-serif; color:#2d3a12; background:#fff; border:3px solid #2d3a12; border-radius:14px; padding:8px 14px; cursor:pointer; }
+  button:hover:not(:disabled) { transform:translateY(-2px); }
+  button:focus-visible, svg .can:focus-visible { outline:4px solid #1f6fe0; outline-offset:2px; }
+  button:disabled { opacity:.4; cursor:default; }
+  button.on { background:#2d3a12; color:#fff; }
+  button.big { font-size:24px; padding:10px 30px; background:#ff8a3d; }
+  select { font:600 17px 'Fredoka', sans-serif; padding:7px; border-radius:12px; border:3px solid #2d3a12; background:#fff; color:#2d3a12; }
+  img.lime { width:1.15em; height:1.15em; vertical-align:-.2em; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .mid { justify-content:center; }
+  .dot { width:34px; height:34px; border-radius:50%; border:3px solid #2d3a12; flex:none; padding:0; }
+
+  #setup { max-width:560px; margin:16px auto 0; display:flex; flex-direction:column; gap:14px; }
+  #setup details { font-size:16px; line-height:1.4; }
+  #setup summary { cursor:pointer; font-size:19px; }
+  #setup li { margin:4px 0; }
+
+  #game { display:grid; grid-template-columns:minmax(0,1fr) 290px; gap:12px; align-items:start; }
+  #important { grid-column:1/-1; text-align:center; font-size:clamp(22px,5vw,34px); font-weight:700; }
+  #important.bump { animation:bump .5s; }
+  @keyframes bump { 40% { transform:scale(1.2) rotate(-2deg); } }
+  #board { width:100%; max-height:54vh; display:block; }
+  #side { display:flex; flex-direction:column; gap:8px; }
+  .score { display:flex; align-items:center; gap:8px; padding:6px 10px; font-size:19px; border-radius:16px; border-width:3px; }
+  .score .dot { width:26px; height:26px; }
+  .score.turn { box-shadow:0 0 0 4px #ff8a3d; }
+  .score .name { flex:1; font-size:16px; line-height:1.1; }
+  .score .imp { font-size:25px; font-weight:700; }
+  #log { font-size:15px; line-height:1.35; padding:10px 12px; border-width:3px; min-height:112px; }
+  #log div:last-child { font-weight:700; }
+  #handbox { grid-column:1/-1; padding:10px; }
+  #msg { font-size:20px; text-align:center; min-height:28px; margin-bottom:8px; }
+  #hand { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; }
+  .c { position:relative; width:84px; height:112px; padding:6px 4px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+    font-size:14px; line-height:1.05; color:#2d3a12; border:3px solid #2d3a12; border-radius:14px; }
+  .c b { font-size:38px; line-height:1; }
+  .c.sel { transform:translateY(-10px); box-shadow:0 0 0 4px #ff8a3d; }
+  .c.new { animation:bump .6s; box-shadow:0 0 0 4px #1f6fe0; }
+  .c i { position:absolute; right:-9px; top:-9px; font-style:normal; font-weight:700; font-size:15px; background:#2d3a12; color:#fff; border-radius:12px; padding:3px 7px; }
+  .c.back { background:repeating-linear-gradient(45deg,#ffe45c 0 10px,#a5e05a 10px 20px); }
+  #acts { margin-top:10px; min-height:48px; }
+  #acts button.big { font-size:20px; padding:8px 20px; }
+  .score span { white-space:nowrap; }
+
+  .over { position:fixed; inset:0; background:rgba(30,40,10,.72); display:flex; align-items:center; justify-content:center; padding:16px; z-index:5; }
+  .over .panel { max-width:460px; width:100%; max-height:92vh; overflow:auto; text-align:center; display:flex; flex-direction:column; gap:14px; align-items:center; }
+  .over h2 { margin:0; font-size:32px; }
+  .over .score { width:100%; text-align:left; flex-direction:row; flex:none; }
+
+  .sq { stroke:#2d3a12; stroke-width:3; }
+  .can { cursor:pointer; animation:glow .8s infinite alternate; }
+  .can .sq { stroke:#ff5a1f; stroke-width:7; }
+  @keyframes glow { to { opacity:.65; } }
+  .pawn { transition:transform .2s; pointer-events:none; }
+  svg text { font-family:'Fredoka', sans-serif; font-weight:700; text-anchor:middle; dominant-baseline:central; pointer-events:none; }
+  @media (max-width:760px) {
+    #game { grid-template-columns:minmax(0,1fr); }
+    #side { flex-direction:row; flex-wrap:wrap; }
+    #side .score { flex:1 1 46%; padding:5px 6px; font-size:15px; gap:5px; }
+    #side .score .imp { font-size:19px; }
+    #side .score .name { font-size:14px; }
+    #side .score .dot { width:18px; height:18px; }
+    #important { font-size:21px; }
+    #log { flex:1 1 100%; min-height:84px; }
+    #handbox { order:1; padding:12px 8px; }
+    #side { order:2; }
+    #board { max-height:52vh; }
+    .c { width:70px; height:96px; font-size:12px; }
+    .c b { font-size:30px; }
+  }
+  @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1><span class="a">Lemon</span>/<span class="b">Lime</span></h1>
+
+  <div id="setup" class="panel">
+    <div class="row"><b>Players:</b> <span class="row" id="count"></span></div>
+    <div id="who" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div class="row mid"><button class="big" id="start">Play!</button></div>
+    <details>
+      <summary><b>How to play</b></summary>
+      <ul>
+        <li>Have the most of the <b>important</b> fruit when the game ends. Lemons are important first.</li>
+        <li>On your turn, <b>draw a card or play a card</b>.</li>
+        <li>🍋 <img class="lime" src="lime.svg" alt="lime"> <b>Lemon and lime cards</b> give you that fruit and make it the important one.</li>
+        <li><b>Number cards</b> move you exactly that far. Only the square you stop on counts.</li>
+        <li><b>+4</b> squares give you 4 cards. <b>➜2</b> squares let you move 2 more.</li>
+        <li><b>Lemonade stands</b> take ALL your lemons. <b>Limeade stands</b> take ALL your limes!</li>
+        <li><b>Lemonade and limeade cards</b> send the next player straight to a stand.</li>
+        <li><b>Thief cards</b> steal 2 lemons or limes from everybody else.</li>
+        <li>Everybody has one <b>Lemon Lime Shortage</b> card. When all of them have been played, the game ends!</li>
+      </ul>
+    </details>
+  </div>
+
+  <div id="game" hidden>
+    <div id="important"></div>
+    <svg id="board" viewBox="-246 -246 492 492" role="group" aria-label="Game board"></svg>
+    <div id="side"><div id="scores" style="display:contents"></div><div id="log" class="panel" aria-live="polite"></div>
+      <button id="quit">Back to menu</button></div>
+    <div id="handbox" class="panel">
+      <div id="msg"></div>
+      <div id="hand"></div>
+      <div id="acts" class="row mid"></div>
+    </div>
+  </div>
+</div>
+<div id="over" class="over" hidden><div class="panel" id="overbox"></div></div>
+<script src="rules.js"></script>
+<script src="ai.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
